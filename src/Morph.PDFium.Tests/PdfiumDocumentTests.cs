@@ -133,7 +133,7 @@ public class PdfiumDocumentTests
     [MethodImpl(MethodImplOptions.NoInlining)]
     static WeakReference LoadWithoutDisposing()
     {
-        var bytes = File.ReadAllBytes(ProjectFiles.sample_pdf);
+        var bytes = ProjectFiles.sample_pdf.ReadAllBytes();
         var document = PdfiumDocument.Load(bytes);
         // Leave a page and a form session open too: the finalizer has to close those first.
         _ = document.LoadPage(0);

@@ -21,11 +21,11 @@ public class DeterminismTests
     {
         using var document = PdfiumDocument.Load(pdf);
         var png = document.RenderPage(page, dpi: 96);
-        var expected = await File.ReadAllBytesAsync(Path.Combine(ProjectFiles.ProjectDirectory, $"{snapshot}.verified.png"));
+        var expected = await File.ReadAllBytesAsync(ProjectFiles.ProjectDirectory + $"{snapshot}.verified.png");
         if (!png.AsSpan().SequenceEqual(expected))
         {
             // Beside the snapshot, where CI's upload of received files picks it up.
-            await File.WriteAllBytesAsync(Path.Combine(ProjectFiles.ProjectDirectory, $"{snapshot}.exact.received.png"), png);
+            await File.WriteAllBytesAsync(ProjectFiles.ProjectDirectory + $"{snapshot}.exact.received.png", png);
         }
 
         await Bytes.AreEqual(png, expected);
