@@ -10,7 +10,7 @@
     <PackageVersion Include="bblanchon.PDFium.Win32" Version="160.0.8193" />
     <PackageVersion Include="MarkdownSnippets.MsBuild" Version="30.0.1" />
     <PackageVersion Include="Microsoft.Playwright" Version="1.65.2" />
-    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
+    <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
     <PackageVersion Include="ProjectDefaults" Version="1.0.194" />
     <PackageVersion Include="ProjectFiles" Version="1.8.1" />
     <PackageVersion Include="Sbom" Version="1.0.0" />
