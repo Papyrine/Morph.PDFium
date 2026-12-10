@@ -5,9 +5,9 @@
   </PropertyGroup>
   <ItemGroup>
     <PackageVersion Include="BenchmarkDotNet" Version="0.15.8" />
-    <PackageVersion Include="bblanchon.PDFium.Linux" Version="160.0.8193" />
-    <PackageVersion Include="bblanchon.PDFium.macOS" Version="160.0.8193" />
-    <PackageVersion Include="bblanchon.PDFium.Win32" Version="160.0.8193" />
+    <PackageVersion Include="bblanchon.PDFium.Linux" Version="161.0.8206" />
+    <PackageVersion Include="bblanchon.PDFium.macOS" Version="161.0.8206" />
+    <PackageVersion Include="bblanchon.PDFium.Win32" Version="161.0.8206" />
     <PackageVersion Include="MarkdownSnippets.MsBuild" Version="30.0.1" />
     <PackageVersion Include="Microsoft.Playwright" Version="1.65.2" />
     <PackageVersion Include="Microsoft.NET.Test.Sdk" Version="18.13.0" />
