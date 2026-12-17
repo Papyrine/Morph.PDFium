@@ -328,6 +328,35 @@ var text = page.GetText();
 <!-- endSnippet -->
 
 
+### Extract images
+
+`PdfPage.GetImages` lists the images a page draws, those inside form XObjects included, with each one's bounds on the page, pixel size, resolution as drawn, color space and stream filters. `GetRawData` gives an image's data as embedded, still encoded, so a `DCTDecode` image is its original JPEG. `ToPng` decodes the image's own pixels at their native size; its mask, if it has one, is not applied.
+
+<!-- snippet: ExtractImages -->
+<a id='snippet-ExtractImages'></a>
+```cs
+using var document = PdfiumDocument.Load("nasa-training-for-space.pdf");
+using var page = document.LoadPage(0);
+var files = new List<(string Name, byte[] Data)>();
+var images = page.GetImages();
+for (var index = 0; index < images.Count; index++)
+{
+    var image = images[index];
+    // A JPEG is kept as it was embedded; anything else is decoded to a PNG.
+    if (image.Filters is ["DCTDecode"])
+    {
+        files.Add(($"image{index}.jpg", image.GetRawData()));
+    }
+    else
+    {
+        files.Add(($"image{index}.png", image.ToPng()));
+    }
+}
+```
+<sup><a href='/src/Morph.PDFium.Tests/Samples.cs#L452-L472' title='Snippet source file'>snippet source</a> | <a href='#snippet-ExtractImages' title='Start of snippet'>anchor</a></sup>
+<!-- endSnippet -->
+
+
 ### Search within a page
 
 <!-- snippet: SearchText -->
@@ -459,7 +488,7 @@ using var document = PdfiumDocument.Load("sample.pdf");
 document.AddAttachment("notes.txt", [.. "embedded data"u8]);
 var withAttachment = document.Save();
 ```
-<sup><a href='/src/Morph.PDFium.Tests/Samples.cs#L452-L458' title='Snippet source file'>snippet source</a> | <a href='#snippet-Attachments' title='Start of snippet'>anchor</a></sup>
+<sup><a href='/src/Morph.PDFium.Tests/Samples.cs#L480-L486' title='Snippet source file'>snippet source</a> | <a href='#snippet-Attachments' title='Start of snippet'>anchor</a></sup>
 <!-- endSnippet -->
 
 For the full list of native PDFium entry points that are wrapped (and those intentionally left out), see [native API coverage](docs/native-api-coverage.md).

@@ -14,12 +14,6 @@ static class HeaderFooterArtifacts
     // watermark across the page, is not one.
     public const double MarginBand = 0.15;
 
-    static readonly FsMatrix identity = new()
-    {
-        A = 1,
-        D = 1
-    };
-
     // Calls found for each header or footer object on the page, with its bounds on the page.
     // An object is passed at the outermost level it is marked: a form XObject drawn within a
     // header is passed whole, not its objects, whose marks start afresh in the form's own
@@ -30,7 +24,7 @@ static class HeaderFooterArtifacts
         var count = PdfiumNative.FPDFPage_CountObjects(page);
         for (var index = 0; index < count; index++)
         {
-            Find(PdfiumNative.FPDFPage_GetObject(page, index), identity, 0, display, height, found);
+            Find(PdfiumNative.FPDFPage_GetObject(page, index), FsMatrix.Identity, 0, display, height, found);
         }
     }
 
@@ -67,7 +61,7 @@ static class HeaderFooterArtifacts
             return;
         }
 
-        var formToPage = Concat(matrix, toPage);
+        var formToPage = FsMatrix.Concat(matrix, toPage);
         var count = PdfiumNative.FPDFFormObj_CountObjects(pageObject);
         for (var index = 0; index < count; index++)
         {
@@ -112,31 +106,8 @@ static class HeaderFooterArtifacts
             return null;
         }
 
-        var (x1, y1) = Map(toPage, left, bottom);
-        var (x2, y2) = Map(toPage, right, bottom);
-        var (x3, y3) = Map(toPage, left, top);
-        var (x4, y4) = Map(toPage, right, top);
-        return new(
-            Math.Min(Math.Min(x1, x2), Math.Min(x3, x4)),
-            Math.Min(Math.Min(y1, y2), Math.Min(y3, y4)),
-            Math.Max(Math.Max(x1, x2), Math.Max(x3, x4)),
-            Math.Max(Math.Max(y1, y2), Math.Max(y3, y4)));
+        return FsMatrix.MapBox(toPage, left, bottom, right, top);
     }
-
-    static (double X, double Y) Map(FsMatrix matrix, double x, double y) =>
-        (matrix.A * x + matrix.C * y + matrix.E, matrix.B * x + matrix.D * y + matrix.F);
-
-    // The map that applies first and then second.
-    static FsMatrix Concat(FsMatrix first, FsMatrix second) =>
-        new()
-        {
-            A = first.A * second.A + first.B * second.C,
-            B = first.A * second.B + first.B * second.D,
-            C = first.C * second.A + first.D * second.C,
-            D = first.C * second.B + first.D * second.D,
-            E = first.E * second.A + first.F * second.C + second.E,
-            F = first.E * second.B + first.F * second.D + second.F
-        };
 
     enum Kind
     {

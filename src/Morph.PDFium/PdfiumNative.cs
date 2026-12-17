@@ -70,6 +70,27 @@ static partial class PdfiumNative
     [LibraryImport(library)]
     internal static partial void FPDFBitmap_Destroy(IntPtr bitmap);
 
+    // Bitmap formats (FPDFBitmap_*): gray is one byte a pixel, BGR three, the rest four.
+    public const int FormatGray = 1;
+    public const int FormatBgr = 2;
+    public const int FormatBgrx = 3;
+    public const int FormatBgraPremultiplied = 5;
+
+    [LibraryImport(library)]
+    internal static partial int FPDFBitmap_GetFormat(IntPtr bitmap);
+
+    [LibraryImport(library)]
+    internal static partial IntPtr FPDFBitmap_GetBuffer(IntPtr bitmap);
+
+    [LibraryImport(library)]
+    internal static partial int FPDFBitmap_GetWidth(IntPtr bitmap);
+
+    [LibraryImport(library)]
+    internal static partial int FPDFBitmap_GetHeight(IntPtr bitmap);
+
+    [LibraryImport(library)]
+    internal static partial int FPDFBitmap_GetStride(IntPtr bitmap);
+
     /// <summary>Mirrors the native FS_SIZEF struct.</summary>
     [StructLayout(LayoutKind.Sequential)]
     internal struct PageSizeF

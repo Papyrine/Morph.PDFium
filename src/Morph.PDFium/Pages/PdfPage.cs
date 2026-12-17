@@ -20,6 +20,10 @@ public sealed partial class PdfPage :
     // rather than repeated for every object added.
     bool contentPending;
 
+    // Counts the times the page's objects were replaced, as Flatten does by reloading the page,
+    // freeing every object a PdfImage holds.
+    internal int ObjectGeneration { get; private set; }
+
     internal PdfPage(PdfiumDocument document, IntPtr handle, int index)
     {
         this.document = document;

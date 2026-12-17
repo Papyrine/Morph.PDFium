@@ -218,7 +218,7 @@ public class PngEncoderTests
 
     // Reads the color type and, by inflating the image data and undoing the filters, the
     // scanlines the file holds.
-    static (byte colorType, List<byte> filters, byte[] pixels) Decode(byte[] png, int width, int height)
+    internal static (byte colorType, List<byte> filters, byte[] pixels) Decode(byte[] png, int width, int height)
     {
         byte colorType = 0;
         using var compressed = new MemoryStream();

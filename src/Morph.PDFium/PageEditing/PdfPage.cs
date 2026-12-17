@@ -167,6 +167,7 @@ public sealed partial class PdfPage
             {
                 CloseText();
                 PdfiumNative.FPDF_ClosePage(handle);
+                ObjectGeneration++;
                 handle = PdfiumNative.FPDF_LoadPage(DocumentHandle, Index);
                 if (handle == IntPtr.Zero)
                 {

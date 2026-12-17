@@ -81,7 +81,7 @@ public sealed record RenderOptions
     }
 
     // The enum does not stop a caller casting an arbitrary number to it.
-    static void ValidateCompressionLevel(PngCompressionLevel level, string paramName)
+    internal static void ValidateCompressionLevel(PngCompressionLevel level, string paramName)
     {
         if ((int) level is < 0 or > 9)
         {

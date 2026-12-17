@@ -447,6 +447,34 @@ public class Samples
     }
 
     [Test]
+    public async Task ExtractImages()
+    {
+        #region ExtractImages
+
+        using var document = PdfiumDocument.Load("nasa-training-for-space.pdf");
+        using var page = document.LoadPage(0);
+        var files = new List<(string Name, byte[] Data)>();
+        var images = page.GetImages();
+        for (var index = 0; index < images.Count; index++)
+        {
+            var image = images[index];
+            // A JPEG is kept as it was embedded; anything else is decoded to a PNG.
+            if (image.Filters is ["DCTDecode"])
+            {
+                files.Add(($"image{index}.jpg", image.GetRawData()));
+            }
+            else
+            {
+                files.Add(($"image{index}.png", image.ToPng()));
+            }
+        }
+
+        #endregion
+
+        await Assert.That(files.Select(_ => _.Name)).IsEquivalentTo(["image0.jpg", "image1.jpg"], CollectionOrdering.Matching);
+    }
+
+    [Test]
     public async Task Attachments()
     {
         #region Attachments

@@ -1,7 +1,7 @@
 # PDFium native API coverage
 
 The bundled `pdfium.dll` (bblanchon.PDFium 158.0.8111) exports **471** functions —
-the complete public PDFium C API. Morph.PDFium currently binds **181** of them and
+the complete public PDFium C API. Morph.PDFium currently binds **191** of them and
 surfaces the meaningful subset through a managed API. This document records what is
 wrapped, and — more importantly — what is **not yet implemented**, with the reason.
 
@@ -16,6 +16,7 @@ declarations in `PdfiumNative.*.cs`; counts will drift as bindings are added.
 | Pages & rendering | `PageCount`, `GetPageSize(s)`, `RenderPage` (DPI or `RenderOptions`), `RenderPages`, `RenderRegion` (clip/scale), `LoadPage` → `PdfPage` |
 | HTML | `RenderHtml` (whole document), `RenderPageHtml` / `PdfPage.RenderHtml` (page fragment), `HtmlOptions`; uses char origin/loose box/angle/matrix, font info/weight, fill and stroke color, text object render mode (get and set, to render the page without its text) and stroke width, form XObject children, text object font, generated flag, `FPDF_PageToDevice`, and page object marks, matrix and active flag (to leave out header and footer artifacts) |
 | Text & search | `PdfPage.GetText`, `GetChars`, `GetTextInRectangle`, `GetTextRectangles`, `GetCharIndexAt`, `Search` |
+| Images | `PdfPage.GetImages` → `PdfImage` (bounds, pixel size, resolution as drawn, bits per pixel, color space, filters; `GetRawData`, `ToPng` from `FPDFImageObj_GetBitmap` via `FPDFBitmap_GetFormat`/`GetBuffer`/`GetWidth`/`GetHeight`/`GetStride`) |
 | Navigation | `GetBookmarks` (outline tree), destinations, actions, `PdfPage.GetLinks`, `GetWebLinks` |
 | Annotations | `PdfPage.GetAnnotations`, `AddAnnotation`, `RemoveAnnotation` |
 | Forms (AcroForm) | `GetFormType`, `LoadForm` → `PdfForm.GetFields`, `RenderPage` (widgets), `SetHighlight` |
@@ -54,7 +55,7 @@ These are genuine candidates; they were out of scope for the first pass.
 | Native group | Unwrapped | Notes |
 |--------------|-----------|-------|
 | `FPDFAnnot_*` (`fpdf_annot.h`) | 49 | Only subtype/rect/color/contents read + create/remove are wrapped. Ink lists, vertices, quad points, attachment points, appearance streams, link/focus subtypes, object append, and most form-field setters are not. |
-| `FPDFPageObj_*` / `FPDFPath_*` / `FPDFImageObj_*` / `FPDFTextObj_*` / `FPDFFont_*` / `FPDFClipPath_*` / `FPDFPageObjMark_*` | ~95 | Deep content editing: image objects (load JPEG / set bitmap), path-segment iteration, font embedding from data, marked content (only read, for header and footer artifacts), glyph paths, clip paths. Only text/rectangle creation and object enumeration are wrapped. |
+| `FPDFPageObj_*` / `FPDFPath_*` / `FPDFImageObj_*` / `FPDFTextObj_*` / `FPDFFont_*` / `FPDFClipPath_*` / `FPDFPageObjMark_*` | ~90 | Deep content editing: adding and changing images (load JPEG / set bitmap), the rest of image reading (decoded data, the rendered bitmap with its mask applied, pixel size, ICC profile), path-segment iteration, font embedding from data, marked content (only read, for header and footer artifacts), glyph paths, clip paths. Only text/rectangle creation and object enumeration are wrapped. |
 | `FORM_*` (`fpdf_formfill.h`) | 31 | Interactive form *events* — `FORM_OnLButtonDown`, keystrokes, focus, selection, `FORM_GetFocusedText`, etc. The wrapper does headless field read + widget render only. |
 | `FPDF_StructElement_*` (`fpdf_structtree.h`) | 23 | Beyond type/title/alt-text/children: IDs, language, marked-content IDs, parents, and the full attribute-map API. |
 | `FPDFText_*` (`fpdf_text.h`) | 9 | Hyphen flag, unicode-map-error flag, char/text index conversion, and the text-object editing calls (`LoadFont`, `LoadStandardFont`, `LoadCidType`, `SetCharcodes`, `SetPositions`). |
@@ -64,5 +65,5 @@ These are genuine candidates; they were out of scope for the first pass.
 | `FPDF_ImportNPagesToOne`, `FPDF_NewXObjectFromPage`, form XObjects | 4 | N-up imposition and reusable page XObjects. |
 | `FPDF_DeviceToPage` | 1 | Device→page coordinate conversion (`FPDF_PageToDevice` is bound, used internally for clip and HTML layout). |
 | `FPDFCatalog_IsTagged`, `FPDFCatalog_SetLanguage`, `FPDF_GetTrailerEnds`, `FPDF_DocumentHasValidCrossReferenceTable` | 4 | Catalog tagging flag and setting the language, trailer offsets, xref-health probe. |
-| `FPDFBitmap_*` (`FPDFBitmap_Create`, `GetBuffer`, `GetWidth`/`Height`/`Stride`, `GetFormat`) | 6 | Standalone bitmap manipulation; the wrapper drives bitmaps internally via the external-buffer path. |
+| `FPDFBitmap_Create` | 1 | Standalone bitmap creation; the wrapper renders into its own buffers through `FPDFBitmap_CreateEx`, and reads PDFium's bitmaps (image extraction) through the bound getters. |
 | `FPDFAttachment_HasKey`/`GetValueType`/`GetStringValue`/`SetStringValue` | 4 | Attachment params-dictionary access (name/subtype/data are wrapped). |

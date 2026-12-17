@@ -69,6 +69,44 @@ static partial class PdfiumNative
     [return: MarshalAs(UnmanagedType.Bool)]
     internal static partial bool FPDFPageObj_SetIsActive(IntPtr pageObject, [MarshalAs(UnmanagedType.Bool)] bool active);
 
+    // --- Image objects (fpdf_edit.h) ---
+
+    // Page is optional: without it PDFium cannot load the image to report its bits per pixel
+    // and color space.
+    [LibraryImport(library)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static partial bool FPDFImageObj_GetImageMetadata(IntPtr imageObject, IntPtr page, out ImageMetadata metadata);
+
+    // The image's own pixels, decoded at its native size, without its mask or matrix. A
+    // palette or 1 bit image comes back as BGRx. The caller destroys the bitmap.
+    [LibraryImport(library)]
+    internal static partial IntPtr FPDFImageObj_GetBitmap(IntPtr imageObject);
+
+    // The image stream's data still encoded by its filters. Copies only when the buffer is
+    // big enough, and always returns the length.
+    [LibraryImport(library)]
+    internal static partial uint FPDFImageObj_GetImageDataRaw(IntPtr imageObject, Span<byte> buffer, uint length);
+
+    [LibraryImport(library)]
+    internal static partial int FPDFImageObj_GetImageFilterCount(IntPtr imageObject);
+
+    // The filter's name in ASCII; the length counts the terminator.
+    [LibraryImport(library)]
+    internal static partial uint FPDFImageObj_GetImageFilter(IntPtr imageObject, int index, Span<byte> buffer, uint length);
+
+    /// <summary>Mirrors the native FPDF_IMAGEOBJ_METADATA struct.</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    internal struct ImageMetadata
+    {
+        public uint Width;
+        public uint Height;
+        public float HorizontalDpi;
+        public float VerticalDpi;
+        public uint BitsPerPixel;
+        public int ColorSpace;
+        public int MarkedContentId;
+    }
+
     // --- Marked content (fpdf_edit.h) ---
 
     // The marks of every marked-content sequence an object sits in, innermost last. Those of

@@ -15,7 +15,11 @@ static class PngEncoder
     const int sampleRows = 64;
 
     // compressionLevel is a zlib level, 0 to 9, validated by RenderOptions.
-    public static byte[] Encode(ReadOnlySpan<byte> rgba, int width, int height, double dpi, int compressionLevel)
+    public static byte[] Encode(ReadOnlySpan<byte> rgba, int width, int height, double dpi, int compressionLevel) =>
+        Encode(rgba, width, height, dpi, dpi, compressionLevel);
+
+    // An image drawn stretched has a different resolution across than down.
+    public static byte[] Encode(ReadOnlySpan<byte> rgba, int width, int height, double horizontalDpi, double verticalDpi, int compressionLevel)
     {
         // Most pages are dark text on a white background, which anti-aliases to shades of
         // gray. Such a page loses nothing as a one byte per pixel grayscale image, and it
@@ -40,7 +44,7 @@ static class PngEncoder
             using var output = new PooledBuffer(rgba.Length / 8);
             output.Write(signature);
             WriteChunk(output, "IHDR"u8, BuildHeader(width, height, gray));
-            WriteChunk(output, "pHYs"u8, BuildPhysicalDimensions(dpi));
+            WriteChunk(output, "pHYs"u8, BuildPhysicalDimensions(horizontalDpi, verticalDpi));
             WriteImageData(output, scanlines, stride, height, filter, compressionLevel);
             WriteChunk(output, "IEND"u8, []);
             return output.ToArray();
@@ -181,16 +185,18 @@ static class PngEncoder
         return true;
     }
 
-    static byte[] BuildPhysicalDimensions(double dpi)
+    static byte[] BuildPhysicalDimensions(double horizontalDpi, double verticalDpi)
     {
         var chunk = new byte[9];
-        // PNG limits its four byte integers to 31 bits, and decoders reject a larger value.
-        var pixelsPerMeter = (uint) Math.Min(Math.Round(dpi / 0.0254), int.MaxValue);
-        BinaryPrimitives.WriteUInt32BigEndian(chunk, pixelsPerMeter);
-        BinaryPrimitives.WriteUInt32BigEndian(chunk.AsSpan(4), pixelsPerMeter);
+        BinaryPrimitives.WriteUInt32BigEndian(chunk, PixelsPerMeter(horizontalDpi));
+        BinaryPrimitives.WriteUInt32BigEndian(chunk.AsSpan(4), PixelsPerMeter(verticalDpi));
         chunk[8] = 1; // unit: meter
         return chunk;
     }
+
+    // PNG limits its four byte integers to 31 bits, and decoders reject a larger value.
+    static uint PixelsPerMeter(double dpi) =>
+        (uint) Math.Min(Math.Round(dpi / 0.0254), int.MaxValue);
 
     // Writes the IDAT chunk. The compressed data goes straight into the output, and the chunk
     // length and CRC, which are only known once it is all written, are filled in afterwards.
