@@ -52,6 +52,59 @@ public class PdfiumDocumentTests
     }
 
     [Test]
+    public async Task LoadOnDemandRendersTheSameAsFromBytes()
+    {
+        var pdf = await File.ReadAllBytesAsync(ProjectFiles.multi_page_pdf);
+        byte[] prefix = [1, 2, 3, 4, 5];
+        using var stream = new MemoryStream([.. prefix, .. pdf]);
+        stream.Position = prefix.Length;
+        using var fromStream = PdfiumDocument.Load(stream, leaveOpen: true);
+        using var fromBytes = PdfiumDocument.Load(pdf);
+        await Assert.That(fromStream.PageCount).IsEqualTo(4);
+        for (var index = 0; index < 4; index++)
+        {
+            await Bytes.AreEqual(fromStream.RenderPage(index), fromBytes.RenderPage(index));
+        }
+    }
+
+    [Test]
+    public async Task LoadOnDemandDisposesStreamUnlessLeftOpen()
+    {
+        var pdf = await File.ReadAllBytesAsync(ProjectFiles.sample_pdf);
+        var owned = new MemoryStream(pdf);
+        PdfiumDocument.Load(owned, leaveOpen: false).Dispose();
+        await Assert.That(owned.CanRead).IsFalse();
+
+        using var kept = new MemoryStream(pdf);
+        PdfiumDocument.Load(kept, leaveOpen: true).Dispose();
+        await Assert.That(kept.CanRead).IsTrue();
+    }
+
+    [Test]
+    public async Task LoadOnDemandRejectsNonSeekableStream()
+    {
+        await using var stream = new NonSeekableStream(await File.ReadAllBytesAsync(ProjectFiles.sample_pdf));
+        await Assert.That(() => PdfiumDocument.Load(stream, leaveOpen: true)).Throws<ArgumentException>();
+    }
+
+    [Test]
+    public async Task LoadOnDemandRethrowsStreamError()
+    {
+        using var stream = new FailingStream(await File.ReadAllBytesAsync(ProjectFiles.sample_pdf));
+        await Assert.That(() => PdfiumDocument.Load(stream, leaveOpen: true)).Throws<IOException>();
+    }
+
+    class FailingStream(byte[] bytes) :
+        MemoryStream(bytes)
+    {
+        public override int Read(Span<byte> buffer) =>
+            throw new IOException("read failed");
+
+        public override int Read(byte[] buffer, int offset, int count) =>
+            throw new IOException("read failed");
+    }
+
+    [Test]
     public async Task LoadFromBytes()
     {
         using var document = PdfiumDocument.Load(await File.ReadAllBytesAsync(ProjectFiles.sample_pdf));

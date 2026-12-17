@@ -409,6 +409,44 @@ public class Samples
     }
 
     [Test]
+    public async Task PageBoxes()
+    {
+        #region PageBoxes
+
+        using var document = PdfiumDocument.Load("sample.pdf");
+        using var page = document.LoadPage(0);
+        // A missing trim box defaults to the crop box, which GetBoundingBox gives.
+        var trim = page.GetBox(PageBox.Trim) ?? page.GetBoundingBox();
+        // Show only the top half of the page.
+        page.SetBox(PageBox.Crop, new(0, 396, 612, 792));
+        var cropped = document.Save();
+
+        #endregion
+
+        await Assert.That(trim).IsEqualTo(new PdfRectangle(0, 0, 612, 792));
+        await Assert.That(cropped.Length).IsGreaterThan(0);
+    }
+
+    [Test]
+    public async Task LoadOnDemand()
+    {
+        // The readme shows the plain file name, as the other samples do.
+#pragma warning disable PROJFILES009
+        #region LoadOnDemand
+
+        // Disposed with the document, since leaveOpen is false.
+        var stream = File.OpenRead("multi-page.pdf");
+        using var document = PdfiumDocument.Load(stream, leaveOpen: false);
+        var png = document.RenderPage(0);
+
+        #endregion
+#pragma warning restore PROJFILES009
+
+        await Assert.That(document.PageCount).IsEqualTo(4);
+        await Assert.That(png.Length).IsGreaterThan(0);
+    }
+
+    [Test]
     public async Task Attachments()
     {
         #region Attachments

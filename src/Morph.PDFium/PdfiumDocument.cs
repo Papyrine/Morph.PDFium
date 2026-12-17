@@ -11,6 +11,8 @@ public sealed partial class PdfiumDocument :
     // PDFium reads from the source buffer on demand for the lifetime of the
     // document, so the managed array stays pinned until Dispose.
     GCHandle pinnedBytes;
+    // Set instead of pinnedBytes for a document read from a stream on demand.
+    StreamSource? streamSource;
     IntPtr handle;
     // Not readonly: page import/insert/delete change the count, so mutators refresh it.
     int pageCount;
@@ -45,6 +47,69 @@ public sealed partial class PdfiumDocument :
         using var buffer = new MemoryStream();
         stream.CopyTo(buffer);
         return Load(buffer.ToArray(), password);
+    }
+
+    /// <summary>
+    /// Loads a document that is read from <paramref name="stream"/> on demand, through
+    /// FPDF_LoadCustomDocument, instead of being copied into memory up front: PDFium seeks and
+    /// reads just the parts it needs (the cross-reference table, then each object as it is used)
+    /// for as long as the document is open. The document starts at the stream's current
+    /// position. The stream must be seekable and readable, must not be changed or used by
+    /// anything else until the document is disposed, and is disposed with the document unless
+    /// <paramref name="leaveOpen"/> is true. A stream that throws while PDFium reads it after
+    /// loading makes the read fail as PDFium would for a damaged file (a page that won't load,
+    /// say); the exception itself is only rethrown from loading.
+    /// </summary>
+    public static unsafe PdfiumDocument Load(Stream stream, bool leaveOpen, string? password = null)
+    {
+        ArgumentNullException.ThrowIfNull(stream);
+        if (!stream.CanSeek || !stream.CanRead)
+        {
+            throw new ArgumentException("The stream must be readable and seekable.", nameof(stream));
+        }
+
+        var source = new StreamSource(stream, leaveOpen);
+        try
+        {
+            IntPtr document;
+            var pages = 0;
+            uint error = 0;
+            var passwordBytes = password == null ? null : Encoding.UTF8.GetBytes(password + '\0');
+            lock (PdfiumNative.Sync)
+            {
+                fixed (byte* passwordPointer = passwordBytes)
+                {
+                    document = PdfiumNative.FPDF_LoadCustomDocument(source.Access, (IntPtr) passwordPointer);
+                }
+
+                if (document == IntPtr.Zero)
+                {
+                    error = PdfiumNative.FPDF_GetLastError();
+                }
+                else
+                {
+                    pages = PdfiumNative.FPDF_GetPageCount(document);
+                }
+            }
+
+            if (document == IntPtr.Zero)
+            {
+                source.Error?.Throw();
+                throw new PdfiumException($"Failed to load PDF: {MapLoadError(error)}");
+            }
+
+            var result = new PdfiumDocument(default, document, pages)
+            {
+                streamSource = source
+            };
+            // Ownership of the stream source transferred to the document
+            source = null;
+            return result;
+        }
+        finally
+        {
+            source?.Dispose();
+        }
     }
 
     /// <summary>
@@ -533,6 +598,9 @@ public sealed partial class PdfiumDocument :
             {
                 pinnedBytes.Free();
             }
+
+            streamSource?.Dispose();
+            streamSource = null;
         }
     }
 }

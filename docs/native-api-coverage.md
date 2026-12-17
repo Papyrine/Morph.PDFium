@@ -1,7 +1,7 @@
 # PDFium native API coverage
 
 The bundled `pdfium.dll` (bblanchon.PDFium 158.0.8111) exports **471** functions —
-the complete public PDFium C API. Morph.PDFium currently binds **170** of them and
+the complete public PDFium C API. Morph.PDFium currently binds **181** of them and
 surfaces the meaningful subset through a managed API. This document records what is
 wrapped, and — more importantly — what is **not yet implemented**, with the reason.
 
@@ -12,14 +12,14 @@ declarations in `PdfiumNative.*.cs`; counts will drift as bindings are added.
 
 | Area | Managed entry points |
 |------|----------------------|
-| Document load / metadata | `PdfiumDocument.Load`, `GetProperties`, `GetPdfVersion`, `GetPermissions`/`GetUserPermissions`, `GetSecurityHandlerRevision`, `GetPageDisplayMode`, `GetPageLabel`, `GetFileIdentifier`, `GetLanguage` |
+| Document load / metadata | `PdfiumDocument.Load` (path, bytes, stream; or on demand from a seekable stream via `FPDF_FILEACCESS`), `GetProperties`, `GetPdfVersion`, `GetPermissions`/`GetUserPermissions`, `GetSecurityHandlerRevision`, `GetPageDisplayMode`, `GetPageLabel`, `GetFileIdentifier`, `GetLanguage` |
 | Pages & rendering | `PageCount`, `GetPageSize(s)`, `RenderPage` (DPI or `RenderOptions`), `RenderPages`, `RenderRegion` (clip/scale), `LoadPage` → `PdfPage` |
 | HTML | `RenderHtml` (whole document), `RenderPageHtml` / `PdfPage.RenderHtml` (page fragment), `HtmlOptions`; uses char origin/loose box/angle/matrix, font info/weight, fill and stroke color, text object render mode (get and set, to render the page without its text) and stroke width, form XObject children, text object font, generated flag, `FPDF_PageToDevice`, and page object marks, matrix and active flag (to leave out header and footer artifacts) |
 | Text & search | `PdfPage.GetText`, `GetChars`, `GetTextInRectangle`, `GetTextRectangles`, `GetCharIndexAt`, `Search` |
 | Navigation | `GetBookmarks` (outline tree), destinations, actions, `PdfPage.GetLinks`, `GetWebLinks` |
 | Annotations | `PdfPage.GetAnnotations`, `AddAnnotation`, `RemoveAnnotation` |
 | Forms (AcroForm) | `GetFormType`, `LoadForm` → `PdfForm.GetFields`, `RenderPage` (widgets), `SetHighlight` |
-| Page manipulation | `NewPage`, `DeletePage`, `ImportPages`, `CopyViewerPreferences`, `PdfPage.Rotation`, `Flatten`, `GenerateContent` |
+| Page manipulation | `NewPage`, `DeletePage`, `ImportPages`, `CopyViewerPreferences`, `PdfPage.Rotation`, `PdfPage.GetBox`/`SetBox` (media, crop, bleed, trim, art), `Flatten`, `GenerateContent` |
 | Page content editing | `PdfPage.GetObjects`, `AddText`, `AddRectangle` |
 | Save | `PdfiumDocument.Save` (bytes / stream, `FPDF_FILEWRITE`) |
 | Attachments | `AttachmentCount`, `GetAttachments`, `AddAttachment`, `DeleteAttachment`, `PdfAttachment.GetData`/`SetData` |
@@ -36,7 +36,7 @@ bitmaps, which makes several native facilities moot.
 
 | Native group | Count | Why it is excluded |
 |--------------|-------|--------------------|
-| `FPDFAvail_*` (`fpdf_dataavail.h`) | 8 | Progressive availability for linearized/streamed loading. The wrapper loads the full byte buffer up front, so availability is always "ready". |
+| `FPDFAvail_*` (`fpdf_dataavail.h`) | 8 | Progressive availability for linearized loading while the file is still arriving (over a network, say). Both load paths have the whole file to hand, a pinned buffer or a seekable stream, so availability is always "ready". |
 | `FPDF_RenderPageBitmap_Start` / `_Continue` / `_Close` / `…WithColorScheme_Start` (`fpdf_progressive.h`) | 4 | Incremental/abortable rendering. Rendering here is synchronous under the global lock. |
 | System font providers — `FPDF_SetSystemFontInfo`, `FPDF_GetDefaultSystemFontInfo`, `FPDF_AddInstalledFont`, `FPDF_GetDefaultTTFMap*`, `FPDF_FreeDefaultSystemFontInfo` (`fpdf_sysfontinfo.h`) | ~7 | Custom native font-discovery hooks. PDFium's built-in font handling suffices: rendering is deterministic for documents whose fonts are embedded; any other font, the standard 14 included, is substituted from the system's fonts where one matches, which vary by machine, and otherwise from PDFium's built-in ones. |
 | `FSDK_*`, `FPDF_BStr_*` (`fpdf_ext.h`) | 3+ | Unsupported-object / localtime / XFA string handlers — embedder infrastructure with no managed equivalent. |
@@ -45,7 +45,7 @@ bitmaps, which makes several native facilities moot.
 | `FPDF_RenderPage` (HDC), `FPDF_SetPrintMode` | 2 | Windows GDI device-context drawing. The managed API renders to PNG/bitmaps instead. |
 | `*Skia*` entry points | — | Skia backend is not in the default build. |
 | `FPDF_InitLibraryWithConfig`, `FPDF_DestroyLibrary`, `FPDF_SetSandBoxPolicy` | 3 | Library lifetime is owned by `PdfiumNative` (init once, never destroyed); not part of the public surface. |
-| `FPDF_LoadDocument`, `FPDF_LoadCustomDocument`, `FPDF_LoadMemDocument64` | 3 | Alternate load paths; the wrapper standardises on `FPDF_LoadMemDocument` over a pinned buffer. |
+| `FPDF_LoadDocument`, `FPDF_LoadMemDocument64` | 2 | Alternate load paths; the wrapper uses `FPDF_LoadMemDocument` over a pinned buffer, or `FPDF_LoadCustomDocument` over a stream. |
 
 ### Could be added later — meaningful, not wrapped yet
 
@@ -58,7 +58,7 @@ These are genuine candidates; they were out of scope for the first pass.
 | `FORM_*` (`fpdf_formfill.h`) | 31 | Interactive form *events* — `FORM_OnLButtonDown`, keystrokes, focus, selection, `FORM_GetFocusedText`, etc. The wrapper does headless field read + widget render only. |
 | `FPDF_StructElement_*` (`fpdf_structtree.h`) | 23 | Beyond type/title/alt-text/children: IDs, language, marked-content IDs, parents, and the full attribute-map API. |
 | `FPDFText_*` (`fpdf_text.h`) | 9 | Hyphen flag, unicode-map-error flag, char/text index conversion, and the text-object editing calls (`LoadFont`, `LoadStandardFont`, `LoadCidType`, `SetCharcodes`, `SetPositions`). |
-| `FPDFPage_*` | 20 | `FPDF_MovePages`, additional-actions, media/crop/bleed/trim box get/set, `FPDFPage_TransFormWithClip`, `FPDFPage_GetThumbnailAsBitmap`. |
+| `FPDFPage_*` | 10 | `FPDF_MovePages`, additional-actions, `FPDFPage_TransFormWithClip`, `FPDFPage_GetThumbnailAsBitmap`. |
 | Named destinations — `FPDF_GetNamedDest*`, `FPDF_CountNamedDests` | 3 | Lookup of named destinations (bookmarks/links resolve destinations directly today). |
 | Viewer preferences — `FPDF_VIEWERREF_*` | 7 | Print scaling, duplex, copy count, print page ranges. |
 | `FPDF_ImportNPagesToOne`, `FPDF_NewXObjectFromPage`, form XObjects | 4 | N-up imposition and reusable page XObjects. |

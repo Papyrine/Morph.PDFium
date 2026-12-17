@@ -77,6 +77,22 @@ var pages = document.ProcessPages(_ => (Text: _.GetText(), Png: _.Render(dpi: 96
 <!-- endSnippet -->
 
 
+### Read a stream on demand
+
+`Load(Stream)` and `Load(path)` read the whole file into memory first. `Load(stream, leaveOpen)` hands PDFium the stream instead, which it seeks and reads as it needs to (the cross-reference table, then each object as it is used) for as long as the document is open, so a large file need not fit in memory. The stream must be seekable, and nothing else may use it until the document is disposed.
+
+<!-- snippet: LoadOnDemand -->
+<a id='snippet-LoadOnDemand'></a>
+```cs
+// Disposed with the document, since leaveOpen is false.
+var stream = File.OpenRead("multi-page.pdf");
+using var document = PdfiumDocument.Load(stream, leaveOpen: false);
+var png = document.RenderPage(0);
+```
+<sup><a href='/src/Morph.PDFium.Tests/Samples.cs#L435-L442' title='Snippet source file'>snippet source</a> | <a href='#snippet-LoadOnDemand' title='Start of snippet'>anchor</a></sup>
+<!-- endSnippet -->
+
+
 ### Document metadata
 
 <!-- snippet: DocumentInfo -->
@@ -415,6 +431,25 @@ var stamped = document.Save();
 <!-- endSnippet -->
 
 
+### Page boxes
+
+Read and set a page's media, crop, bleed, trim and art boxes. `GetBox` returns null when the page has no such entry of its own, either because the box is missing (and takes its default: crop from media, the rest from crop) or because the page inherits it from its page-tree parent, which PDFium does not report. `GetBoundingBox` gives the area the page actually shows, inherited boxes included. Changing the media or crop box changes the page's size and what renders.
+
+<!-- snippet: PageBoxes -->
+<a id='snippet-PageBoxes'></a>
+```cs
+using var document = PdfiumDocument.Load("sample.pdf");
+using var page = document.LoadPage(0);
+// A missing trim box defaults to the crop box, which GetBoundingBox gives.
+var trim = page.GetBox(PageBox.Trim) ?? page.GetBoundingBox();
+// Show only the top half of the page.
+page.SetBox(PageBox.Crop, new(0, 396, 612, 792));
+var cropped = document.Save();
+```
+<sup><a href='/src/Morph.PDFium.Tests/Samples.cs#L414-L424' title='Snippet source file'>snippet source</a> | <a href='#snippet-PageBoxes' title='Start of snippet'>anchor</a></sup>
+<!-- endSnippet -->
+
+
 ### Embedded file attachments
 
 <!-- snippet: Attachments -->
@@ -424,7 +459,7 @@ using var document = PdfiumDocument.Load("sample.pdf");
 document.AddAttachment("notes.txt", [.. "embedded data"u8]);
 var withAttachment = document.Save();
 ```
-<sup><a href='/src/Morph.PDFium.Tests/Samples.cs#L414-L420' title='Snippet source file'>snippet source</a> | <a href='#snippet-Attachments' title='Start of snippet'>anchor</a></sup>
+<sup><a href='/src/Morph.PDFium.Tests/Samples.cs#L452-L458' title='Snippet source file'>snippet source</a> | <a href='#snippet-Attachments' title='Start of snippet'>anchor</a></sup>
 <!-- endSnippet -->
 
 For the full list of native PDFium entry points that are wrapped (and those intentionally left out), see [native API coverage](docs/native-api-coverage.md).
