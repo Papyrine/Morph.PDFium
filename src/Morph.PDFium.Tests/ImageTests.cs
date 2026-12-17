@@ -36,7 +36,7 @@ public class ImageTests
 
         await Assert.That(image.Width).IsEqualTo(2);
         await Assert.That(image.Height).IsEqualTo(2);
-        await Assert.That(image.Bounds).IsEqualTo(new PdfRectangle(10, 20, 110, 70));
+        await Assert.That(image.Bounds).IsEqualTo(new(10, 20, 110, 70));
         // Two pixels across 100 points, and down 50.
         await Assert.That(image.HorizontalDpi).IsEqualTo(1.44).Within(1e-9);
         await Assert.That(image.VerticalDpi).IsEqualTo(2.88).Within(1e-9);
@@ -139,13 +139,13 @@ public class ImageTests
 
         // 50 x 25 in the form, moved 10 across by its matrix, then doubled and moved (100, 100).
         var inForm = images[0];
-        await Assert.That(inForm.Bounds).IsEqualTo(new PdfRectangle(120, 100, 220, 150));
+        await Assert.That(inForm.Bounds).IsEqualTo(new(120, 100, 220, 150));
         await Assert.That(inForm.HorizontalDpi).IsEqualTo(1.44).Within(1e-9);
         await Assert.That(inForm.VerticalDpi).IsEqualTo(2.88).Within(1e-9);
 
         // Its width runs up the page for 50 points and its height leftwards for 100.
         var rotated = images[1];
-        await Assert.That(rotated.Bounds).IsEqualTo(new PdfRectangle(200, 200, 300, 250));
+        await Assert.That(rotated.Bounds).IsEqualTo(new(200, 200, 300, 250));
         await Assert.That(rotated.HorizontalDpi).IsEqualTo(2.88).Within(1e-9);
         await Assert.That(rotated.VerticalDpi).IsEqualTo(1.44).Within(1e-9);
 
@@ -228,7 +228,7 @@ public class ImageTests
 
         await Assert.That(page.Flatten()).IsTrue();
         await Assert.That(() => before.ToPng()).Throws<InvalidOperationException>();
-        await Assert.That(() => before.GetRawData()).Throws<InvalidOperationException>();
+        await Assert.That(before.GetRawData).Throws<InvalidOperationException>();
 
         // Listed afresh, the image is still there and readable.
         var after = SingleImage(page);

@@ -35,13 +35,13 @@ public class PageBoxTests
         using var page = document.LoadPage(0);
         await Assert.That(page.GetBox(PageBox.Media)).IsNull();
         await Assert.That(page.GetBox(PageBox.Crop)).IsNull();
-        await Assert.That(page.Size).IsEqualTo(new PageSize(180, 80));
-        await Assert.That(page.GetBoundingBox()).IsEqualTo(new PdfRectangle(10, 10, 190, 90));
+        await Assert.That(page.Size).IsEqualTo(new(180, 80));
+        await Assert.That(page.GetBoundingBox()).IsEqualTo(new(10, 10, 190, 90));
 
         // Setting a box writes it on the page itself, where it overrides the inherited one.
         page.SetBox(PageBox.Crop, new(0, 0, 100, 100));
         await Assert.That(page.GetBox(PageBox.Crop)).IsEqualTo(new PdfRectangle(0, 0, 100, 100));
-        await Assert.That(page.Size).IsEqualTo(new PageSize(100, 100));
+        await Assert.That(page.Size).IsEqualTo(new(100, 100));
     }
 
     [Test]
@@ -74,8 +74,8 @@ public class PageBoxTests
         using var page = document.LoadPage(0);
         page.SetBox(PageBox.Crop, new(0, 396, 306, 792));
 
-        await Assert.That(page.Size).IsEqualTo(new PageSize(306, 396));
-        await Assert.That(document.GetPageSize(0)).IsEqualTo(new PageSize(306, 396));
+        await Assert.That(page.Size).IsEqualTo(new(306, 396));
+        await Assert.That(document.GetPageSize(0)).IsEqualTo(new(306, 396));
         // 96 dpi: 306 x 396 points is 408 x 528 pixels.
         await Assert.That(ReadPngSize(page.Render())).IsEqualTo((408, 528));
         await Assert.That(ReadPngSize(document.RenderPage(0))).IsEqualTo((408, 528));
@@ -87,7 +87,7 @@ public class PageBoxTests
         using var document = PdfiumDocument.Load(ProjectFiles.sample_pdf);
         using var page = document.LoadPage(0);
         page.SetBox(PageBox.Media, new(0, 0, 400, 500));
-        await Assert.That(page.Size).IsEqualTo(new PageSize(400, 500));
+        await Assert.That(page.Size).IsEqualTo(new(400, 500));
     }
 
     [Test]
@@ -96,7 +96,7 @@ public class PageBoxTests
         using var document = PdfiumDocument.Load(ProjectFiles.sample_pdf);
         using var page = document.LoadPage(0);
         page.SetBox(PageBox.Trim, new(36, 36, 576, 756));
-        await Assert.That(page.Size).IsEqualTo(new PageSize(612, 792));
+        await Assert.That(page.Size).IsEqualTo(new(612, 792));
     }
 
     [Test]
