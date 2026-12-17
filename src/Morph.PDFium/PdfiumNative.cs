@@ -29,6 +29,11 @@ static partial class PdfiumNative
     [LibraryImport(library)]
     internal static partial IntPtr FPDF_LoadMemDocument(IntPtr data, int size, IntPtr password);
 
+    // fileAccess must stay valid until the document is closed: PDFium keeps the pointer and
+    // calls back into it whenever it needs more of the file.
+    [LibraryImport(library)]
+    internal static unsafe partial IntPtr FPDF_LoadCustomDocument(FileAccess* fileAccess, IntPtr password);
+
     [LibraryImport(library)]
     internal static partial uint FPDF_GetLastError();
 

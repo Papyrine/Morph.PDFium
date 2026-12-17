@@ -133,4 +133,17 @@ static partial class PdfiumNative
         public IntPtr WriteBlock;
         public IntPtr Context;
     }
+
+    /// <summary>
+    /// Managed mirror of FPDF_FILEACCESS. <c>m_FileLen</c> is an <c>unsigned long</c>, 32 bit
+    /// on Windows and pointer sized elsewhere; the following pointer aligns it to pointer size
+    /// either way, so a <see cref="nuint"/> (high half zero on 64-bit Windows) matches both.
+    /// </summary>
+    [StructLayout(LayoutKind.Sequential)]
+    internal struct FileAccess
+    {
+        public nuint FileLength;
+        public IntPtr GetBlock;
+        public IntPtr Param;
+    }
 }

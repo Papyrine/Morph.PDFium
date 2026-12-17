@@ -1,5 +1,6 @@
-// Bindings from fpdf_edit.h, fpdf_ppo.h and fpdf_flatten.h: document/page creation and
-// mutation, page rotation, content generation, page import/merge and flattening.
+// Bindings from fpdf_edit.h, fpdf_ppo.h, fpdf_flatten.h and fpdf_transformpage.h:
+// document/page creation and mutation, page rotation and boxes, content generation, page
+// import/merge and flattening.
 
 static partial class PdfiumNative
 {
@@ -46,4 +47,41 @@ static partial class PdfiumNative
     [LibraryImport(library)]
     [return: MarshalAs(UnmanagedType.Bool)]
     internal static partial bool FPDF_CopyViewerPreferences(IntPtr destDoc, IntPtr srcDoc);
+
+    // Page boxes from fpdf_transformpage.h. Each getter returns false when the page has no
+    // such entry; the setters write the entry and update the loaded page's dimensions.
+    [LibraryImport(library)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static partial bool FPDFPage_GetMediaBox(IntPtr page, out float left, out float bottom, out float right, out float top);
+
+    [LibraryImport(library)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static partial bool FPDFPage_GetCropBox(IntPtr page, out float left, out float bottom, out float right, out float top);
+
+    [LibraryImport(library)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static partial bool FPDFPage_GetBleedBox(IntPtr page, out float left, out float bottom, out float right, out float top);
+
+    [LibraryImport(library)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static partial bool FPDFPage_GetTrimBox(IntPtr page, out float left, out float bottom, out float right, out float top);
+
+    [LibraryImport(library)]
+    [return: MarshalAs(UnmanagedType.Bool)]
+    internal static partial bool FPDFPage_GetArtBox(IntPtr page, out float left, out float bottom, out float right, out float top);
+
+    [LibraryImport(library)]
+    internal static partial void FPDFPage_SetMediaBox(IntPtr page, float left, float bottom, float right, float top);
+
+    [LibraryImport(library)]
+    internal static partial void FPDFPage_SetCropBox(IntPtr page, float left, float bottom, float right, float top);
+
+    [LibraryImport(library)]
+    internal static partial void FPDFPage_SetBleedBox(IntPtr page, float left, float bottom, float right, float top);
+
+    [LibraryImport(library)]
+    internal static partial void FPDFPage_SetTrimBox(IntPtr page, float left, float bottom, float right, float top);
+
+    [LibraryImport(library)]
+    internal static partial void FPDFPage_SetArtBox(IntPtr page, float left, float bottom, float right, float top);
 }
