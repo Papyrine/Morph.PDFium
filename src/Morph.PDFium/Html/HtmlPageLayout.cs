@@ -1,5 +1,3 @@
-using Morph.PDFium;
-
 /// <summary>
 /// What a page contributes to its HTML, read under the PDFium lock and written out after it is
 /// released. Everything is in display coordinates: points from the top-left corner of the page

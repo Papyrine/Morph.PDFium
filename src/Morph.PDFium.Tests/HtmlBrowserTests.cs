@@ -1,5 +1,3 @@
-using Microsoft.Playwright;
-
 /// <summary>
 /// Renders the HTML in headless Chromium and compares the screenshot with PDFium's PNG of the
 /// same page. The browser also decodes both PNGs and does the comparing, so no image library

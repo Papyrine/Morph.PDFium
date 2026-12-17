@@ -1,5 +1,3 @@
-using Morph.PDFium;
-
 // Running headers and footers as a tagged PDF marks them: content in a marked-content sequence
 // tagged /Artifact whose properties are /Type /Pagination with /Subtype /Header or /Footer, as
 // Word and other tagged-PDF producers write them. Other artifacts and untagged content are not

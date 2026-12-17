@@ -1,5 +1,4 @@
 using System.Globalization;
-using Morph.PDFium;
 
 /// <summary>
 /// Writes pages and documents out as HTML. Pure managed work over what was read from PDFium,

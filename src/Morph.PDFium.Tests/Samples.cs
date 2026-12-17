@@ -423,7 +423,7 @@ public class Samples
 
         #endregion
 
-        await Assert.That(trim).IsEqualTo(new PdfRectangle(0, 0, 612, 792));
+        await Assert.That(trim).IsEqualTo(new(0, 0, 612, 792));
         await Assert.That(cropped.Length).IsGreaterThan(0);
     }
 
